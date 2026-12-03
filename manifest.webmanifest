@@ -1,0 +1,9 @@
+{
+  "name": "SmartMart Inventory Pro",
+  "short_name": "SmartMart",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f7f5",
+  "theme_color": "#087f67",
+  "icons": []
+}
