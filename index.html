@@ -1,0 +1,150 @@
+
+if(x && Number.isFinite(+v) && +v>=0) {
+  x.counted=+v;
+  renderCounts();
+}
+}
+function saveCount(){
+  if(!counts.length)return msg('No stock count to save');
+  if(!confirm('Apply these counted quantities to stock?'))return;
+  counts.forEach(x=>{
+    let p=data.products.find(y=>y.id===x.id);
+    if(p)p.qty=x.counted;
+  });
+  counts=[];
+  save();
+  msg('Stock count applied');
+}
+function addSupplier(){
+  let name=$('sName').value.trim();
+  if(!name)return msg('Enter supplier name');
+  data.suppliers.push({
+    name,
+    phone:$('sPhone').value.trim(),
+    notes:$('sNotes').value.trim()
+  });
+  $('sName').value='';
+  $('sPhone').value='';
+  $('sNotes').value='';
+  save();
+  msg('Supplier saved');
+}
+function renderSuppliers(){
+  $('supplierRows').innerHTML=data.suppliers.map(s=>
+    `<div class="card"><b>${esc(s.name)}</b><br>
+    ${esc(s.phone)}<br><span class="small">${esc(s.notes)}</span></div>`
+  ).join('') || 'No suppliers registered.';
+}
+function dashboard(){
+  $('statProducts').textContent=data.products.length;
+  $('statStock').textContent=data.products.reduce((a,p)=>a+p.qty,0);
+  let today=new Date().toDateString();
+  let sales=data.sales.filter(s=>new Date(s.date).toDateString()===today);
+  $('statSales').textContent=money(sales.reduce((a,s)=>a+s.total,0));
+  $('statTransactions').textContent=sales.length;
+  let low=data.products.filter(p=>p.qty<=p.min);
+  $('lowStock').innerHTML=low.map(p=>
+    `<p>${esc(p.name)} — ${p.qty} remaining</p>`
+  ).join('') || 'No low-stock products.';
+}
+function reports(){
+  let total=data.sales.reduce((a,s)=>a+s.total,0);
+  let profit=data.sales.reduce((a,s)=>
+    a+s.items.reduce((b,x)=>{
+      let p=data.products.find(y=>y.id===x.id);
+      return b+(p?(p.price-p.cost)*x.qty:0);
+    },0),0);
+  $('reportSales').textContent=money(total);
+  $('reportProfit').textContent=money(profit);
+  $('reportCount').textContent=data.sales.length;
+  $('salesRows').innerHTML=data.sales.slice().reverse().map(s=>
+    `<tr><td>${new Date(s.date).toLocaleString()}</td>
+    <td>${esc(s.receipt)}</td><td>${esc(s.payment)}</td>
+    <td>${money(s.total)}</td></tr>`
+  ).join('');
+}
+function exportCSV(){
+  let rows=[['Date','Receipt','Payment','Total']];
+  data.sales.forEach(s=>rows.push([s.date,s.receipt,s.payment,s.total]));
+  let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');
+  download('SmartMart-Sales.csv',csv,'text/csv');
+}
+function backup(){
+  download('SmartMart-Backup.json',JSON.stringify(data,null,2),'application/json');
+}
+function download(name,content,type){
+  let a=document.createElement('a');
+  let url=URL.createObjectURL(new Blob([content],{type}));
+  a.href=url;a.download=name;a.click();
+  URL.revokeObjectURL(url);
+}
+function restoreBackup(){
+  let f=$('restoreFile').files[0];
+  if(!f)return msg('Choose a backup file');
+  let r=new FileReader();
+  r.onload=()=>{
+    try{
+      let d=JSON.parse(r.result);
+      if(!Array.isArray(d.products)||!Array.isArray(d.sales))throw Error();
+      data={products:d.products,sales:d.sales,suppliers:d.suppliers||[],counts:d.counts||[]};
+      counts=data.counts;
+      save();
+      msg('Backup restored');
+    }catch(e){msg('Invalid backup file')}
+  };
+  r.readAsText(f);
+}
+function saveStore(){
+  localStorage.setItem('smartmart_store_name',$('storeName').value);
+  msg('Store name saved');
+}
+function esc(v){
+  return String(v??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function setupPin(){
+  let pin=$('newPin').value;
+  if(pin.length<4)return msg('Choose at least 4 digits');
+  localStorage.setItem('smartmart_pin',pin);
+  msg('PIN created. Enter it to unlock.');
+}
+function unlock(){
+  if($('loginPin').value===localStorage.getItem('smartmart_pin')){
+    $('login').style.display='none';
+  }else msg('Incorrect PIN');
+}
+async function startScanner(inputId){
+  let area=inputId==='saleSearch'?'scannerArea':
+    inputId==='receiveSearch'?'receiveScanner':'countScanner';
+  let box=$(area);
+  if(!navigator.mediaDevices?.getUserMedia){
+    box.textContent='Camera scanning is not supported here. Use a compatible browser or enter the barcode manually.';
+    return;
+  }
+  try{
+    let stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}}
+    });
+    box.innerHTML='<video autoplay playsinline></video><button class="action danger" onclick="stopScanner()">Stop camera</button><p class="small">Camera opened. Barcode recognition requires a supported barcode scanning module; enter the code manually for now.</p>';
+    window.activeStream=stream;
+    box.querySelector('video').srcObject=stream;
+  }catch(e){msg('Camera permission denied or unavailable')}
+}
+function stopScanner(){
+  if(window.activeStream){
+    window.activeStream.getTracks().forEach(t=>t.stop());
+    window.activeStream=null;
+  }
+  ['scannerArea','receiveScanner','countScanner'].forEach(id=>$(id).innerHTML='');
+}
+if(!localStorage.getItem('smartmart_pin')){
+  $('login').style.display='flex';
+}else{
+  $('login').style.display='flex';
+}
+$('storeName').value=localStorage.getItem('smartmart_store_name')||'';
+save();
+</script>
+</body>
+</html>
