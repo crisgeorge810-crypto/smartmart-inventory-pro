@@ -1,0 +1,33 @@
+name: Extract SmartMart Inventory Pro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract SmartMart source
+        run: |
+          set -e
+          ZIP_FILE="SmartMart_Inventory_Pro_Complete_Source.zip"
+          test -f "$ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d extracted
+          cp -r extracted/. .
+          rm -rf extracted
+          rm -f "$ZIP_FILE"
+
+      - name: Commit extracted application
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Install SmartMart Inventory Pro source" || echo "No changes to commit"
+          git push
