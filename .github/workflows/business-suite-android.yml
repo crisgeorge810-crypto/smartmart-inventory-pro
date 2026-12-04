@@ -1,0 +1,99 @@
+
+name: Build SmartMart Business Suite Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare separate Business Suite app
+        run: |
+          set -e
+          mkdir -p www
+          cp index.html app.js styles.css manifest.webmanifest www/
+
+          node <<'NODE'
+          const fs = require('fs');
+
+          const config = JSON.parse(
+            fs.readFileSync('capacitor.config.json', 'utf8')
+          );
+
+          config.appId = 'com.smartmart.businesssuite';
+          config.appName = 'SmartMart Business Suite';
+          config.webDir = 'www';
+
+          fs.writeFileSync(
+            'capacitor.config.json',
+            JSON.stringify(config, null, 2)
+          );
+
+          for (const file of ['www/index.html', 'www/app.js']) {
+            let content = fs.readFileSync(file, 'utf8');
+            content = content.replaceAll(
+              'SmartMart Inventory Pro',
+              'SmartMart Business Suite'
+            );
+            fs.writeFileSync(file, content);
+          }
+
+          const manifest = JSON.parse(
+            fs.readFileSync('www/manifest.webmanifest', 'utf8')
+          );
+          manifest.name = 'SmartMart Business Suite';
+          manifest.short_name = 'SmartMart Suite';
+          fs.writeFileSync(
+            'www/manifest.webmanifest',
+            JSON.stringify(manifest, null, 2)
+          );
+
+          const app = fs.readFileSync('www/app.js', 'utf8')
+            .replace(
+              "smartmart_inventory_pro_v1",
+              "smartmart_business_suite_v1"
+            );
+          fs.writeFileSync('www/app.js', app);
+          NODE
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Synchronize Android project
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartMart-Business-Suite-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
