@@ -15,17 +15,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract SmartMart source
+      - name: Find and extract SmartMart source
         run: |
           set -e
-          ZIP_FILE="SmartMart_Inventory_Pro_Complete_Source.zip"
-          test -f "$ZIP_FILE"
+          echo "Checking repository files..."
+          ls -la
+
+          ZIP_FILE=$(find . -maxdepth 3 -type f -iname '*smartmart*.zip' | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: SmartMart ZIP file was not found."
+            echo "Please upload the complete source ZIP to the repository root."
+            exit 1
+          fi
+
+          echo "Found source archive: $ZIP_FILE"
+          mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
+
           cp -r extracted/. .
           rm -rf extracted
           rm -f "$ZIP_FILE"
 
-      - name: Commit extracted application
+          echo "Source extraction completed."
+          ls -la
+
+      - name: Commit application files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
