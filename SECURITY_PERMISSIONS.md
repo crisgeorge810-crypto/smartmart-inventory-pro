@@ -1,21 +1,21 @@
 # SmartMart Role and Sensitive-Action Permission Matrix
 
-This is the proposed target policy for the server-enforced security implementation. It does not change current app behavior by itself.
+This is the approved target policy for server-enforced security. It does not change current app behavior by itself.
 
-## Roles
+## Approved role defaults
 
 | Capability | Owner | Manager | Cashier |
 |---|---:|---:|---:|
 | View dashboard and product catalogue | Yes | Yes | Yes |
 | Register/edit products | Yes | Yes | No |
-| Change selling prices or costs | Yes + step-up OTP | No by default; Owner approval + step-up if delegated | No |
+| Change selling prices or costs | Yes + step-up OTP | No by default; Owner may explicitly delegate with step-up OTP | No |
 | Complete POS sales and print receipts | Yes | Yes | Yes |
 | View sales history | Yes | Yes | Own shift / permitted store view |
-| Receive supplier stock | Yes | Yes | No by default |
+| Receive supplier stock | Yes | **Yes by default; Owner may disable** | No |
 | Apply stocktake adjustments | Yes + step-up OTP | Yes + step-up OTP | No |
 | View suppliers | Yes | Yes | Read-only if needed for POS |
 | Add/edit suppliers | Yes | Yes if delegated | No |
-| Record expenses | Yes | Yes if delegated | No |
+| Record expenses | Yes | **Yes by default; Owner may disable** | No |
 | View reports | Yes | Yes | Shift summary only |
 | Export ordinary reports | Yes | Yes if delegated | No |
 | Create/disable staff accounts | Yes + step-up OTP for permission changes | No by default | No |
@@ -49,16 +49,16 @@ Step-up verification must be checked by a trusted server-side function or databa
 
 ## Implementation rules
 1. Treat the Owner as the sole authority for store ownership and role assignment.
-2. Keep Manager permissions explicit and configurable by the Owner; do not silently grant Owner-level access.
-3. Keep Cashier permissions limited to checkout and the minimum product lookup needed for sales.
-4. Enforce every permission on the server/database for online data. UI checks are for usability only.
-5. For offline work, record the actor, device, timestamp, and queued operation; do not silently sync a high-risk action that lacks required server verification.
-6. Use append-only server audit events for sensitive actions, including denied attempts.
-7. Never store OTP values, recovery codes, or access tokens in plaintext in business records or logs.
-8. Do not apply this policy to Hotel Manager Pro tables or shared non-SmartMart data.
+2. Manager receiving-stock and expense-recording permissions are enabled by default, but the Owner can disable either permission separately.
+3. Keep Manager permissions explicit and configurable by the Owner; do not silently grant Owner-level access.
+4. Keep Cashier permissions limited to checkout and the minimum product lookup needed for sales.
+5. Enforce every permission on the server/database for online data. UI checks are for usability only.
+6. For offline work, record the actor, device, timestamp, and queued operation; do not silently sync a high-risk action that lacks required server verification.
+7. Use append-only server audit events for sensitive actions, including denied attempts.
+8. Never store OTP values, recovery codes, or access tokens in plaintext in business records or logs.
+9. Do not apply this policy to Hotel Manager Pro tables or shared non-SmartMart data.
 
-## Questions to settle before enabling production access
-- Whether Managers may receive stock and record expenses by default, or only when enabled by the Owner.
+## Remaining decisions before production
 - Whether Cashiers may see only their own shift's sales or all store sales.
-- Whether Managers may export ordinary reports.
+- Whether Managers may export ordinary reports by default or only when the Owner enables it.
 - Whether the business will use one owner account per store or support multiple owners.
