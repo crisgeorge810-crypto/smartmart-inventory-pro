@@ -267,27 +267,28 @@ stable
 security definer
 set search_path = ''
 as $$
-  select auth.uid() is not null and (
-    exists (
-      select 1 from public.smartmart_memberships m
-      where m.store_id = p_store_id and m.user_id = auth.uid()
-        and m.is_active and m.role = 'owner'
-    )
-    or coalesce(
-      (select p.allowed from public.smartmart_member_permissions p
-       where p.store_id = p_store_id and p.user_id = auth.uid()
-         and p.permission_key = p_permission),
-      exists (
-        select 1 from public.smartmart_memberships m
-        where m.store_id = p_store_id and m.user_id = auth.uid()
-          and m.is_active
-          and (
-            (p_permission in ('receive_stock','record_expenses','manage_products','manage_suppliers','stocktake_adjust') and m.role = 'manager')
-            or (p_permission = 'pos_checkout' and m.role in ('manager','cashier'))
-            or (p_permission in ('change_prices','export_reports','view_all_sales') and m.role = 'manager' and p_permission = 'export_reports')
-          )
+  select auth.uid() is not null and exists (
+    select 1
+    from public.smartmart_memberships m
+    where m.store_id = p_store_id
+      and m.user_id = auth.uid()
+      and m.is_active
+      and (
+        m.role = 'owner'
+        or coalesce(
+          (select p.allowed
+           from public.smartmart_member_permissions p
+           where p.store_id = p_store_id
+             and p.user_id = auth.uid()
+             and p.permission_key = p_permission),
+          case
+            when m.role = 'manager' then
+              p_permission in ('receive_stock','record_expenses','manage_products','manage_suppliers','stocktake_adjust')
+            when m.role = 'cashier' then p_permission = 'pos_checkout'
+            else false
+          end
+        )
       )
-    )
   );
 $$;
 
@@ -456,3 +457,14 @@ grant select on public.smartmart_audit_logs to authenticated;
 
 -- Membership/permission changes, prices, stock movements, audit writes, and recovery codes
 -- are withheld from direct client writes until trusted step-up/transaction RPCs exist.
+
+-- Trusted backend functions may use the service role; never place its key in the app.
+grant all privileges on table public.smartmart_stores, public.smartmart_memberships,
+  public.smartmart_member_permissions, public.smartmart_products,
+  public.smartmart_product_prices, public.smartmart_suppliers,
+  public.smartmart_sales, public.smartmart_sale_items,
+  public.smartmart_receivings, public.smartmart_receiving_items,
+  public.smartmart_expenses, public.smartmart_stock_movements,
+  public.smartmart_stocktakes, public.smartmart_stocktake_items,
+  public.smartmart_audit_logs, public.smartmart_recovery_codes
+to service_role;
