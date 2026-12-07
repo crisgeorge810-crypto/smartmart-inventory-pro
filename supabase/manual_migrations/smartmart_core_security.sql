@@ -354,25 +354,11 @@ create policy smartmart_memberships_select_self_or_owner on public.smartmart_mem
 for select to authenticated using (
   user_id = (select auth.uid()) or private.smartmart_has_role(store_id, array['owner'])
 );
-create policy smartmart_memberships_owner_insert on public.smartmart_memberships
-for insert to authenticated with check (private.smartmart_has_role(store_id, array['owner']));
-create policy smartmart_memberships_owner_update on public.smartmart_memberships
-for update to authenticated using (private.smartmart_has_role(store_id, array['owner']))
-with check (private.smartmart_has_role(store_id, array['owner']));
-create policy smartmart_memberships_owner_delete on public.smartmart_memberships
-for delete to authenticated using (private.smartmart_has_role(store_id, array['owner']));
 
 create policy smartmart_permissions_select_self_or_owner on public.smartmart_member_permissions
 for select to authenticated using (
   user_id = (select auth.uid()) or private.smartmart_has_role(store_id, array['owner'])
 );
-create policy smartmart_permissions_owner_insert on public.smartmart_member_permissions
-for insert to authenticated with check (private.smartmart_has_role(store_id, array['owner']));
-create policy smartmart_permissions_owner_update on public.smartmart_member_permissions
-for update to authenticated using (private.smartmart_has_role(store_id, array['owner']))
-with check (private.smartmart_has_role(store_id, array['owner']));
-create policy smartmart_permissions_owner_delete on public.smartmart_member_permissions
-for delete to authenticated using (private.smartmart_has_role(store_id, array['owner']));
 
 create policy smartmart_products_select_member on public.smartmart_products
 for select to authenticated using (private.smartmart_is_member(store_id));
@@ -403,10 +389,6 @@ for select to authenticated using (
   or (created_by = (select auth.uid()) and private.smartmart_is_member(store_id))
   or private.smartmart_has_permission(store_id, 'view_all_sales')
 );
-create policy smartmart_sales_insert_pos on public.smartmart_sales
-for insert to authenticated with check (
-  private.smartmart_has_permission(store_id, 'pos_checkout') and created_by = (select auth.uid())
-);
 
 create policy smartmart_sale_items_select_role_scope on public.smartmart_sale_items
 for select to authenticated using (
@@ -414,27 +396,11 @@ for select to authenticated using (
   or (created_by = (select auth.uid()) and private.smartmart_is_member(store_id))
   or private.smartmart_has_permission(store_id, 'view_all_sales')
 );
-create policy smartmart_sale_items_insert_pos on public.smartmart_sale_items
-for insert to authenticated with check (
-  private.smartmart_has_permission(store_id, 'pos_checkout') and created_by = (select auth.uid())
-  and exists (
-    select 1 from public.smartmart_sales s
-    where s.id = sale_id and s.store_id = store_id and s.created_by = (select auth.uid())
-  )
-);
 
 create policy smartmart_receivings_select_manager on public.smartmart_receivings
 for select to authenticated using (private.smartmart_has_role(store_id, array['owner','manager']));
-create policy smartmart_receivings_insert_manager on public.smartmart_receivings
-for insert to authenticated with check (
-  private.smartmart_has_permission(store_id, 'receive_stock') and created_by = (select auth.uid())
-);
 create policy smartmart_receiving_items_select_manager on public.smartmart_receiving_items
 for select to authenticated using (private.smartmart_has_role(store_id, array['owner','manager']));
-create policy smartmart_receiving_items_insert_manager on public.smartmart_receiving_items
-for insert to authenticated with check (
-  private.smartmart_has_permission(store_id, 'receive_stock') and created_by = (select auth.uid())
-);
 
 create policy smartmart_expenses_select_manager on public.smartmart_expenses
 for select to authenticated using (private.smartmart_has_role(store_id, array['owner','manager']));
@@ -460,20 +426,33 @@ for select to authenticated using (private.smartmart_has_role(store_id, array['o
 -- Audit writes and recovery-code access are deliberately withheld from client roles.
 -- These tables will be written/read only through trusted server-side workflows.
 
-grant select, update on public.smartmart_stores to authenticated;
-grant select, insert, update, delete on public.smartmart_memberships to authenticated;
-grant select, insert, update, delete on public.smartmart_member_permissions to authenticated;
-grant select, insert, update on public.smartmart_products to authenticated;
+-- Explicitly remove default/public access only from the new SmartMart tables.
+revoke all on table public.smartmart_stores, public.smartmart_memberships,
+  public.smartmart_member_permissions, public.smartmart_products,
+  public.smartmart_product_prices, public.smartmart_suppliers,
+  public.smartmart_sales, public.smartmart_sale_items,
+  public.smartmart_receivings, public.smartmart_receiving_items,
+  public.smartmart_expenses, public.smartmart_stock_movements,
+  public.smartmart_stocktakes, public.smartmart_stocktake_items,
+  public.smartmart_audit_logs, public.smartmart_recovery_codes
+from public, anon;
+
+grant select, update (store_name, currency_code, timezone) on public.smartmart_stores to authenticated;
+grant select on public.smartmart_memberships to authenticated;
+grant select on public.smartmart_member_permissions to authenticated;
+grant select, insert, update (product_name, brand, category, unit, barcode, sku, has_barcode, is_active) on public.smartmart_products to authenticated;
 grant select on public.smartmart_product_prices to authenticated;
-grant select, insert, update on public.smartmart_suppliers to authenticated;
-grant select, insert on public.smartmart_sales to authenticated;
-grant select, insert on public.smartmart_sale_items to authenticated;
-grant select, insert on public.smartmart_receivings to authenticated;
-grant select, insert on public.smartmart_receiving_items to authenticated;
+grant select, insert, update (supplier_name, phone, email, address, notes, is_active) on public.smartmart_suppliers to authenticated;
+-- Sales, sale items and receivings are read-only until atomic, server-validated RPCs are added.
+grant select on public.smartmart_sales to authenticated;
+grant select on public.smartmart_sale_items to authenticated;
+grant select on public.smartmart_receivings to authenticated;
+grant select on public.smartmart_receiving_items to authenticated;
 grant select, insert on public.smartmart_expenses to authenticated;
 grant select on public.smartmart_stock_movements to authenticated;
 grant select, insert on public.smartmart_stocktakes to authenticated;
 grant select on public.smartmart_stocktake_items to authenticated;
 grant select on public.smartmart_audit_logs to authenticated;
 
--- No grants to anon. The recovery-code table receives no client grants.
+-- Membership/permission changes, prices, stock movements, audit writes, and recovery codes
+-- are withheld from direct client writes until trusted step-up/transaction RPCs exist.
