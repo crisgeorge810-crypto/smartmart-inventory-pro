@@ -19,8 +19,8 @@
 The helper is intentionally not connected to the current login screen yet. The current app still authenticates against local browser records. Wiring an OTP screen before defining which email owns the existing store could lock the owner out or let an unrelated verified email pass the first gate.
 
 ## Required before UI activation
-1. Configure a verified SMTP sender and test delivery to `godfavourbusiness@proton.me` (do not send any password or OTP to the developer/chat).
-2. Configure a verified SMTP sender and a six-digit OTP email template in Supabase Auth.
+1. Configure a verified SMTP provider/sender and a six-digit OTP email template in Supabase Auth.
+2. Test OTP delivery to `godfavourbusiness@proton.me` before enabling the login screen.
 3. Implement and test a trusted server-side store bootstrap/claim flow that binds the verified Auth user to the existing SmartMart store.
 4. Implement staff invitations and role mapping, including Owner, Manager and Cashier.
 5. Add a deliberate migration/transition path preserving all existing local records.
