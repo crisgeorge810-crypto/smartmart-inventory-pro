@@ -25,7 +25,7 @@ function makeProductCode(product,excludeId=null){
  const base=('SM-'+[product.name,product.variant,product.category].filter(Boolean).join('-')).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42);
  let n=1,code='';do{code=base+'-'+String(n).padStart(3,'0');n++}while(data.products.some(p=>p.id!==excludeId&&String(p.code||'').toLowerCase()===code.toLowerCase()));return code;
 }
-function migrateProductCodes(){let changed=false;for(const p of data.products){if(!p.barcode&&p.code&&!String(p.code).startsWith('SM-')){p.barcode=p.code;changed=true}const expected=makeProductCode(p,p.id);if(!p.code||!String(p.code).startsWith('SM-')||/^SM-CAT-/.test(p.code)){if(p.code!==expected){p.code=expected;changed=true}}}if(changed)save()}
+function migrateProductCodes(){let changed=false;for(const p of data.products){if(!p.barcode&&p.code&&!String(p.code).startsWith('SM-')){p.barcode=p.code;changed=true}const expected=makeProductCode(p,p.id);if(p.code!==expected){p.code=expected;changed=true}}if(changed)save()}
 migrateProductCodes();
 
 function save(){localStorage.setItem(DB,JSON.stringify(data))}
@@ -75,7 +75,7 @@ function checkout(){let subtotal=basket.reduce((s,x)=>s+x.qty*x.price,0),discoun
 function printReceipt(s){let w=open('','_blank','width=420,height=650');if(!w)return;w.document.write(`<title>Receipt</title><style>body{font:14px monospace;padding:20px}.c{text-align:center}hr{border:0;border-top:1px dashed}</style><div class="c"><h2>${esc(data.settings.store)}</h2><p>Sales receipt</p></div><hr>${new Date(s.at).toLocaleString()}<br>Receipt: ${s.id.slice(0,8)}<hr>${s.items.map(x=>`${esc(x.name)} x${x.qty} — ${money(x.price*x.qty)}`).join('<br>')}<hr>Subtotal: ${money(s.subtotal)}<br>Discount: ${money(s.discount)}<h3>Total: ${money(s.total)}</h3>Payment: ${esc(s.payment)}<p class="c">Thank you!</p><script>window.print()<\/script>`);w.document.close()}
 function receiving(){return `<div class="card"><h2>Receiving Scanner</h2><p class="muted">Scan delivered products. Repeated scans add quantity. Stock changes only after confirmation.</p>${scannerBox('recvcode')}<div class="grid">${select('Supplier','supplier',['Walk-in / Other',...data.suppliers.map(x=>x.name)])}${input('Purchase cost per unit (₦)','recvCost','number',0,'min="0"')}</div><div id="recvList"></div><button id="recvSave">Confirm delivery and update stock</button></div>`}
 let receivingItems=[];
-function addReceiving(code){let p=data.products.find(x=>x.code.toLowerCase()===code.toLowerCase());if(!p)return alert('Product not found. Register it first.');let x=receivingItems.find(x=>x.id===p.id);if(x)x.qty++;else receivingItems.push({id:p.id,name:p.name,qty:1,cost:p.cost});showReceiving()}
+function addReceiving(code){let p=data.products.find(x=>[x.code,x.barcode].some(v=>String(v||'').toLowerCase()===String(code||'').toLowerCase()));if(!p)return alert('Product not found. Register it first.');let x=receivingItems.find(x=>x.id===p.id);if(x)x.qty++;else receivingItems.push({id:p.id,name:p.name,qty:1,cost:p.cost});showReceiving()}
 function showReceiving(){let el=$('#recvList');if(el)el.innerHTML=`<h3>Delivery list</h3>${receivingItems.map(x=>`<p>${esc(x.name)} — quantity <b>${x.qty}</b></p>`).join('')}`}
 function stocktake(){return `<div class="card"><h2>Stocktaking Scanner</h2><p class="muted">Scan each physical item. Repeated scans aggregate. Review variances before applying.</p>${scannerBox('countcode')}<div id="countList"></div><button id="countSave">Save count and apply reviewed adjustments</button></div>`}
 let countItems=[];
