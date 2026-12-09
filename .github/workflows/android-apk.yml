@@ -22,6 +22,11 @@ jobs:
           java-version: '17'
       - name: Install app dependencies
         run: npm install
+      - name: Prepare static web assets for Capacitor
+        run: |
+          mkdir -p www/assets
+          cp index.html app.js styles.css catalogue-voice.js manifest.webmanifest sw.js www/
+          cp assets/smartmart-logo.svg www/assets/
       - name: Create Android wrapper if missing
         run: |
           if [ ! -d android ]; then
