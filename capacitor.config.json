@@ -1,6 +1,6 @@
 {
   "appId": "com.smartmart.inventorypro",
   "appName": "SmartMart Inventory Pro",
-  "webDir": ".",
+  "webDir": "www",
   "bundledWebRuntime": false
 }
