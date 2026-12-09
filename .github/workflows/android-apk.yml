@@ -29,6 +29,21 @@ jobs:
           fi
       - name: Sync web app into Android
         run: npx cap sync android
+      - name: Apply SmartMart launcher icon
+        run: |
+          npm install --no-save sharp
+          node <<'NODE'
+          const sharp = require('sharp');
+          const path = require('path');
+          (async () => {
+            const sizes = { 'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192 };
+            for (const [density, size] of Object.entries(sizes)) {
+              const dir = path.join('android/app/src/main/res', 'mipmap-' + density);
+              await sharp('assets/smartmart-logo.svg').resize(size, size).png().toFile(path.join(dir, 'ic_launcher.png'));
+              await sharp('assets/smartmart-logo.svg').resize(size, size).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+            }
+          })().catch(err => { console.error(err); process.exit(1); });
+          NODE
       - name: Build installable debug APK
         working-directory: android
         run: |
