@@ -22,6 +22,8 @@ jobs:
           java-version: '17'
       - name: Install app dependencies
         run: npm install
+      - name: Prepare QR generator asset
+        run: cp node_modules/qrcode/build/qrcode.js assets/qrcode.js
       - name: Prepare static web assets for Capacitor
         run: |
           mkdir -p www/assets
