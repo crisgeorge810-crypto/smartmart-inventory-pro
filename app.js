@@ -22,7 +22,7 @@ function seedClientCatalogue(){
 }
 seedClientCatalogue();
 function makeProductCode(product,excludeId=null){
- const base=('SM-'+[product.name,product.variant,product.category].filter(Boolean).join('-')).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42);
+ const base=('SM-'+[product.brand,product.name,product.variant,product.category].filter(Boolean).join('-')).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42);
  let n=1,code='';do{code=base+'-'+String(n).padStart(3,'0');n++}while(data.products.some(p=>p.id!==excludeId&&String(p.code||'').toLowerCase()===code.toLowerCase()));return code;
 }
 function migrateProductCodes(){let changed=false;for(const p of data.products){if(!p.barcode&&p.code&&!String(p.code).startsWith('SM-')){p.barcode=p.code;changed=true}const expected=makeProductCode(p,p.id);if(p.code!==expected){p.code=expected;changed=true}}if(changed)save()}
