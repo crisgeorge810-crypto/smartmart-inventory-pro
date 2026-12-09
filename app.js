@@ -46,6 +46,12 @@ function productForm(p={}){
  $('#voiceProductFields').onclick=()=>{if(!SR)return alert('Voice recognition is not supported. Try Chrome.');const rec=new SR(),status=$('#productVoiceStatus');rec.lang='en-NG';rec.interimResults=false;rec.maxAlternatives=1;rec.onstart=()=>status.textContent='Listening for product name, quantity and category…';rec.onerror=ev=>status.textContent='Voice error: '+ev.error;rec.onresult=ev=>{const phrase=ev.results[0][0].transcript.trim();const m=phrase.match(/^(?:add|new|register)(?: a)? product\s+(.+?)\s+(?:quantity|qty|stock)\s+(\d+)(?:\s+category\s+(.+))?$/i)||phrase.match(/^(?:add|new|register)(?: a)? product\s+(.+)$/i);if(m){$('#product-name').value=m[1].trim();if(m[2]!==undefined)$('[name=qty]').value=m[2];if(m[3])$('#product-category').value=m[3].trim();status.textContent='Review the captured details, then tap Save product.'}else{$('#product-name').value=phrase.replace(/^(?:add|new|register)(?: a)? product\s+/i,'').trim();status.textContent='Product name captured. Enter stock quantity if needed, then save.'}};rec.start()};
 }
 function scannerBox(id,placeholder='Scan barcode or enter SKU'){return `<div class="scanner"><div class="row"><input id="${id}" placeholder="${placeholder}" autocomplete="off"><button id="${id}Go">Find / scan</button></div><div class="actions"><button class="secondary" id="${id}Cam">Open camera</button><button class="secondary" id="${id}Stop">Stop camera</button></div><video id="${id}Video" playsinline class="hidden"></video><p class="muted" id="${id}Msg">Camera scanning needs HTTPS and browser support. A USB/Bluetooth scanner can type into the field.</p></div>`}
+function stopScanner(){
+ if(scanTimer){clearInterval(scanTimer);scanTimer=null}
+ if(scannerStream){scannerStream.getTracks().forEach(track=>track.stop());scannerStream=null}
+ const videos=document.querySelectorAll('.scanner video');
+ videos.forEach(video=>{try{video.pause();video.srcObject=null;video.classList.add('hidden')}catch{}});
+}
 async function startScanner(id,callback){
  const v=$('#'+id+'Video'),msg=$('#'+id+'Msg');
  if(!('BarcodeDetector'in window)){msg.textContent='This browser does not support built-in barcode detection. Enter barcode/SKU or use a keyboard-type scanner.';return}
