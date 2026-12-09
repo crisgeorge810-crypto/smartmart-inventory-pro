@@ -3,6 +3,25 @@ const $=s=>document.querySelector(s), money=n=>'₦'+(Number(n)||0).toLocaleStri
 const DB='smartmart_inventory_pro_v1';let data=load(),user=null,page='Dashboard',basket=[],scannerStream=null,scanTimer=null;
 function blank(){return {users:[],products:[],suppliers:[],sales:[],expenses:[],receipts:[],counts:[],receivings:[],audit:[],settings:{store:'My Supermarket',currency:'NGN'}}}
 function load(){try{return {...blank(),...JSON.parse(localStorage.getItem(DB)||'{}')}}catch{return blank()}}
+
+function seedClientCatalogue(){
+  const entries=[{"name":"RiggsMy Dear Body","category":"Body Spray"},{"name":"Karis","category":"Body Spray"},{"name":"Ophylia","category":"Body Spray"},{"name":"Bravo","category":"Body Spray"},{"name":"Weekend Berries","category":"Body Spray"},{"name":"9pm","category":"Body Spray"},{"name":"Ice Dive","category":"Body Spray"},{"name":"Confetti","category":"Body Spray"},{"name":"Dove","category":"Body Spray"},{"name":"Rexoana","category":"Body Spray"},{"name":"Vanilla Fresh","category":"Body Spray"},{"name":"Vanilla Assec","category":"Body Spray"},{"name":"Toni Montana One Love","category":"Body Spray"},{"name":"Emergency Dodia","category":"Body Spray"},{"name":"Happiness Iyxe","category":"Body Spray"},{"name":"Cool Breeze","category":"Body Spray"},{"name":"Chocolate Musk","category":"Body Spray"},{"name":"New Musk","category":"Body Spray"},{"name":"Nivea","category":"Body Spray"},{"name":"Active Man","category":"Body Spray"},{"name":"Matelot Kiss","category":"Body Spray"},{"name":"Suave","category":"Body Spray"},{"name":"Passion","category":"Body Spray"},{"name":"Element","category":"Body Spray"},{"name":"Brosia Elope","category":"Body Spray"},{"name":"Perfume One","category":"Body Spray"},{"name":"Kally","category":"Body Spray"},{"name":"Elope","category":"Body Spray"},{"name":"Ashanti","category":"Body Spray"},{"name":"Seduction","category":"Body Spray"},{"name":"Termtation","category":"Body Spray"},{"name":"Feidra","category":"Body Spray"},{"name":"Smart Family","category":"Body Spray"},{"name":"Smart 801","category":"Body Spray"},{"name":"355","category":"Body Spray"},{"name":"Smart Adventus","category":"Body Spray"},{"name":"Smart 67","category":"Body Spray"},{"name":"Oud for Glory","category":"Body Spray"},{"name":"Deal","category":"Body Spray"},{"name":"Hug","category":"Body Spray"},{"name":"Smart Black Orchid","category":"Body Spray"},{"name":"Smart Black","category":"Body Spray"},{"name":"Smart Asad 817","category":"Body Spray"},{"name":"Dubai","category":"Body Spray"},{"name":"Vanilla","category":"Body Spray"},{"name":"Enchantur All Day","category":"Body Spray"},{"name":"Rollon","category":"Roll-on"},{"name":"Nivea","category":"Roll-on"},{"name":"Hollandia Evaporated Milk","category":"Milk and Dairy"},{"name":"Milk Power – Big","category":"Milk and Dairy"},{"name":"Milk Power – Small","category":"Milk and Dairy"},{"name":"Short Bread","category":"Biscuits"},{"name":"Milikus","category":"Biscuits"},{"name":"All Butter Short Bread","category":"Biscuits"},{"name":"Faceto – Big","category":"Biscuits"},{"name":"Faceto – Small","category":"Biscuits"},{"name":"Cream Crackers","category":"Biscuits"},{"name":"Larger Cabin","category":"Biscuits"}];
+  let added=0;
+  for(const item of entries){
+    const exists=data.products.some(p=>
+      String(p.name||'').trim().toLowerCase()===item.name.trim().toLowerCase() &&
+      String(p.category||'').trim().toLowerCase()===item.category.toLowerCase()
+    );
+    if(exists) continue;
+    const code='SM-CAT-'+(item.category+'-'+item.name).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,34);
+    if(data.products.some(p=>String(p.code||'').toLowerCase()===code.toLowerCase())) continue;
+    data.products.push({id:crypto.randomUUID(),name:item.name,brand:'',variant:'',category:item.category,code,cost:0,price:0,qty:0,reorder:5,catalogueOnly:true});
+    added++;
+  }
+  if(added) save();
+}
+seedClientCatalogue();
+
 function save(){localStorage.setItem(DB,JSON.stringify(data))}
 function log(action,detail=''){data.audit.unshift({at:new Date().toISOString(),by:user?.name||'System',action,detail});data.audit=data.audit.slice(0,1000);save()}
 async function hash(pw,salt){const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:180000,hash:'SHA-256'},key,256);return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')}
