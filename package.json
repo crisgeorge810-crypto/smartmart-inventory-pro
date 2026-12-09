@@ -8,7 +8,7 @@
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "1.5.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"
