@@ -5,5 +5,12 @@
   "display": "standalone",
   "background_color": "#f2f7f5",
   "theme_color": "#087f67",
-  "icons": []
+  "icons": [
+    {
+      "src": "assets/smartmart-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
