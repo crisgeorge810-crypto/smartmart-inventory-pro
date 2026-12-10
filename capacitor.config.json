@@ -1,6 +1,6 @@
 {
-  "appId": "com.smartmart.inventorypro",
-  "appName": "SmartMart Inventory Pro",
+  "appId": "com.smartmart.inventorypro.loginfix",
+  "appName": "SmartMart Inventory Pro - Login Fix",
   "webDir": "www",
   "bundledWebRuntime": false
 }
