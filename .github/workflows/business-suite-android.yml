@@ -1,4 +1,3 @@
-
 name: Build SmartMart Business Suite Android APK
 
 on:
@@ -10,9 +9,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout source
+      - name: Check out source
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -24,76 +22,87 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - name: Install dependencies
+      - name: Install app dependencies
         run: npm install
 
-      - name: Prepare separate Business Suite app
+      - name: Prepare SmartMart web assets
         run: |
           set -e
-          mkdir -p www
-          cp index.html app.js styles.css manifest.webmanifest www/
+          cp node_modules/qrcode/build/qrcode.js assets/qrcode.js
+          mkdir -p www/assets
+          cp index.html app.js styles.css catalogue-voice.js manifest.webmanifest sw.js www/
+          cp assets/smartmart-logo.svg assets/qrcode.js www/assets/
 
+      - name: Configure separate Business Suite identity and fresh local database
+        run: |
           node <<'NODE'
           const fs = require('fs');
-
-          const config = JSON.parse(
-            fs.readFileSync('capacitor.config.json', 'utf8')
-          );
-
+          const config = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
           config.appId = 'com.smartmart.businesssuite';
           config.appName = 'SmartMart Business Suite';
           config.webDir = 'www';
-
-          fs.writeFileSync(
-            'capacitor.config.json',
-            JSON.stringify(config, null, 2)
-          );
-
+          fs.writeFileSync('capacitor.config.json', JSON.stringify(config, null, 2));
           for (const file of ['www/index.html', 'www/app.js']) {
             let content = fs.readFileSync(file, 'utf8');
-            content = content.replaceAll(
-              'SmartMart Inventory Pro',
-              'SmartMart Business Suite'
-            );
+            content = content.replaceAll('SmartMart Inventory Pro - Login Fix', 'SmartMart Business Suite');
+            content = content.replaceAll('SmartMart Inventory Pro', 'SmartMart Business Suite');
+            content = content.replaceAll('smartmart_inventory_pro_loginfix_v1', 'smartmart_business_suite_v1');
+            content = content.replaceAll('smartmart_inventory_pro_loginfix_session_v1', 'smartmart_business_suite_session_v1');
+            content = content.replaceAll('smartmart_inventory_pro_loginfix_count_draft_v1', 'smartmart_business_suite_count_draft_v1');
             fs.writeFileSync(file, content);
           }
-
-          const manifest = JSON.parse(
-            fs.readFileSync('www/manifest.webmanifest', 'utf8')
-          );
+          const manifest = JSON.parse(fs.readFileSync('www/manifest.webmanifest', 'utf8'));
           manifest.name = 'SmartMart Business Suite';
           manifest.short_name = 'SmartMart Suite';
-          fs.writeFileSync(
-            'www/manifest.webmanifest',
-            JSON.stringify(manifest, null, 2)
-          );
-
-          const app = fs.readFileSync('www/app.js', 'utf8')
-            .replace(
-              "smartmart_inventory_pro_v1",
-              "smartmart_business_suite_v1"
-            );
-          fs.writeFileSync('www/app.js', app);
+          fs.writeFileSync('www/manifest.webmanifest', JSON.stringify(manifest, null, 2));
           NODE
 
-      - name: Generate Android project
+      - name: Create Android wrapper
         run: npx cap add android
 
-      - name: Synchronize Android project
+      - name: Synchronize Android app
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Add camera and microphone permissions
         run: |
-          cd android
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          permissions = '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace('<application', permissions + '    <application', 1)
+          p.write_text(s)
+          PY
+
+      - name: Apply SmartMart launcher icon
+        run: |
+          npm install --no-save sharp
+          node <<'NODE'
+          const sharp = require('sharp');
+          const path = require('path');
+          (async () => {
+            const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+            for (const [density, size] of Object.entries(sizes)) {
+              const dir = path.join('android/app/src/main/res', 'mipmap-' + density);
+              await sharp('assets/smartmart-logo.svg').resize(size, size).png().toFile(path.join(dir, 'ic_launcher.png'));
+              await sharp('assets/smartmart-logo.svg').resize(size, size).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+            }
+          })().catch(err => { console.error(err); process.exit(1); });
+          NODE
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload SmartMart Business Suite APK
         uses: actions/upload-artifact@v4
         with:
           name: SmartMart-Business-Suite-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
