@@ -1,6 +1,8 @@
 name: Build SmartMart Business Suite Android APK
 
 on:
+  push:
+    branches: [security-hardening]
   workflow_dispatch:
 
 permissions:
