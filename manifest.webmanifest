@@ -1,6 +1,6 @@
 {
-  "name": "SmartMart Inventory Pro - Login Fix",
-  "short_name": "SmartMart Fix",
+  "name": "SmartMart Business Suite",
+  "short_name": "SmartMart",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f2f7f5",
