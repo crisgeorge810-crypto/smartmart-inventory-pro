@@ -1,0 +1,1 @@
+/* Placeholder for web builds. The Android workflow replaces this with the bundled Capacitor ML Kit scanner. */
