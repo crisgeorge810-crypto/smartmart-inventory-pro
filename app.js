@@ -66,7 +66,12 @@ function stopScanner(){
 }
 async function startScanner(id,callback){
  const v=$('#'+id+'Video'),msg=$('#'+id+'Msg');
- if(!('BarcodeDetector'in window)){msg.textContent='This browser does not support built-in barcode detection. Enter barcode/SKU or use a keyboard-type scanner.';return}
+ if(window.SmartMartNativeScanner?.scan){
+  msg.textContent='Opening native Android barcode scanner…';
+  try{const value=await window.SmartMartNativeScanner.scan();if(value){$('#'+id).value=value;callback(value);msg.textContent='Scanned '+value+'.';}else msg.textContent='No barcode was captured. Try again or enter the code manually.';return}
+  catch(e){msg.textContent='Native scanner unavailable: '+(e?.message||'camera scan failed')+'. Trying browser camera…';}
+ }
+ if(!('BarcodeDetector'in window)){msg.textContent='Camera scanning is unavailable in this browser. Enter the code, choose the product by name, or use a USB/Bluetooth scanner.';return}
  try{scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=scannerStream;v.classList.remove('hidden');await v.play();const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});let ready=true,busy=false;msg.textContent='Point at one barcode. Move the item away before scanning it again.';scanTimer=setInterval(async()=>{if(busy)return;busy=true;try{const codes=await detector.detect(v);if(!codes.length){ready=true;return}if(ready){const val=codes[0].rawValue;if(val){ready=false;$('#'+id).value=val;callback(val);msg.textContent='Scanned '+val+'. Remove the item from view before the next scan.'}}}catch{}finally{busy=false}},350)}catch(e){msg.textContent='Could not open camera. Check permission and HTTPS, or enter the code manually.'}
 }
 function wireScanner(id,cb){const category=$('#'+id+'Category'),picker=$('#'+id+'Product');const fill=()=>{const list=data.products.filter(p=>!category.value||String(p.category||'General')===category.value).sort((a,b)=>a.name.localeCompare(b.name));picker.innerHTML='<option value="">Choose a product…</option>'+list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.variant?' · '+esc(p.variant):'')+' · '+esc(p.code)+'</option>').join('')};category.onchange=fill;fill();$('#'+id+'Manual').onclick=()=>{const p=data.products.find(x=>x.id===picker.value);if(!p)return alert('Choose a product from the category list.');cb(p.code)};$('#'+id+'Go').onclick=()=>cb($('#'+id).value.trim());$('#'+id+'Cam').onclick=()=>startScanner(id,cb);$('#'+id+'Stop').onclick=stopScanner;$('#'+id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cb(e.target.value.trim())}}}
