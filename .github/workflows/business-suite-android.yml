@@ -27,13 +27,16 @@ jobs:
       - name: Install app dependencies
         run: npm install
 
+      - name: Bundle native barcode scanner bridge
+        run: npx esbuild scanner-entry.js --bundle --format=iife --outfile=assets/scanner-plugin.js
+
       - name: Prepare SmartMart web assets
         run: |
           set -e
           cp node_modules/qrcode/build/qrcode.js assets/qrcode.js
           mkdir -p www/assets
           cp index.html app.js styles.css catalogue-voice.js manifest.webmanifest sw.js www/
-          cp assets/smartmart-logo.svg assets/qrcode.js www/assets/
+          cp assets/smartmart-logo.svg assets/qrcode.js assets/scanner-plugin.js www/assets/
 
       - name: Configure separate Business Suite identity and fresh local database
         run: |
