@@ -11,7 +11,11 @@ for (const marker of [
   'function pageAllowed(p)',
   'data.excludedCatalogueKeys',
   'p.catalogueOnly=false',
-  'if(sale){for(const x of proposed)'
+  'if(sale){for(const x of proposed)',
+  'customer.balance=Number(customer.balance||0)+balance',
+  'data.customerPayments.unshift(payment)',
+  'function customers()',
+  'Pharmacy & Medicines'
 ]) assert.ok(app.includes(marker), 'Missing expected app feature: ' + marker);
 assert.ok(html.includes('assets/tesseract.min.js'), 'OCR engine is not loaded by the app shell');
 assert.ok(pkg.dependencies['tesseract.js'] === '6.0.1', 'OCR dependency must remain pinned');
