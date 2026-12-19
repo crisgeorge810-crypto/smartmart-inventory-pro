@@ -91,7 +91,7 @@ assert.equal(toBase(baseUnit, products[1]), 2, 'Unspecified quantity must use th
 assert.equal(toBase(reverse, products[1]), 4, 'Product x quantity syntax must parse');
 assert.equal(toBase({ qty: 2, unit: 'cartons' }, { ...products[0], cartonSize: 0 }), 0, 'Unknown carton size must block conversion');
 
-function runCheckout(method, customerId, amount) {
+function runCheckout(method, customerId, amount, role = 'Manager') {
   const alerts = [];
   const data = {
     products: [{ id: 'p1', qty: 5, cost: 40, price: 100 }],
@@ -107,8 +107,8 @@ function runCheckout(method, customerId, amount) {
     '[name=amountPaid]': { value: String(amount ?? 0) }
   };
   const checkout = new Function('basket', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto', 'selectors',
-    'const $ = selector => selectors[selector] || null; return (' + extractFunction('checkout', 'printReceipt') + ')')(
-      basket, data, { name: 'Cashier' }, String, message => alerts.push(message),
+    'const $ = selector => selectors[selector] || null; const can = (...roles) => roles.includes(user.role); return (' + extractFunction('checkout', 'printReceipt') + ')')(
+      basket, data, { name: 'Test Staff', role }, String, message => alerts.push(message),
       () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }, selectors
     );
   checkout();
@@ -119,6 +119,9 @@ const creditSale = runCheckout('Credit', 'c1', 0);
 assert.equal(creditSale.stock, 4);
 assert.equal(creditSale.customerBalance, 125);
 assert.equal(creditSale.sales[0].balance, 100);
+const cashierCredit = runCheckout('Credit', 'c1', 0, 'Cashier');
+assert.equal(cashierCredit.stock, 5, 'Cashiers must not authorize customer credit');
+assert.equal(cashierCredit.sales.length, 0);
 const noAccount = runCheckout('Credit', '', 0);
 assert.equal(noAccount.stock, 5, 'Credit without a customer must not deduct stock');
 assert.equal(noAccount.sales.length, 0);
