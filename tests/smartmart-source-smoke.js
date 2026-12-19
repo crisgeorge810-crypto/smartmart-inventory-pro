@@ -73,7 +73,8 @@ function extractFunction(name, nextName) {
 
 const products = [
   { id: 'soap', name: 'Sanitot Soap', code: 'SM-SOAP', barcode: '', brand: '', cartonSize: 72, packSize: 12, baseUnit: 'bar', qty: 200, price: 50 },
-  { id: 'milk', name: 'Peak Milk Tin 400g', code: 'SM-MILK', barcode: '', brand: '', cartonSize: 24, packSize: 6, baseUnit: 'tin', qty: 100, price: 1000 }
+  { id: 'milk', name: 'Peak Milk Tin 400g', code: 'SM-MILK', barcode: '', brand: '', cartonSize: 24, packSize: 6, baseUnit: 'tin', qty: 100, price: 1000 },
+  { id: 'sachet', name: 'Milk Powder Sachet', code: 'SM-SACHET', barcode: '', brand: '', cartonSize: 0, packSize: 0, baseUnit: 'sachet', qty: 50, price: 100 }
 ];
 const data = { products };
 const findCandidates = new Function('data', 'return (' + extractFunction('smartScanCandidates', 'parseSmartScanLines') + ')')(data);
@@ -84,11 +85,15 @@ const carton = parseLines('2 cartons of Sanitot Soap')[0];
 const pack = parseLines('3 packs of Peak Milk Tin 400g')[0];
 const baseUnit = parseLines('2 Peak Milk Tin 400g')[0];
 const reverse = parseLines('Peak Milk Tin 400g x 4')[0];
+const reverseCarton = parseLines('Sanitot Soap x 2 cartons')[0];
+const sachets = parseLines('2 sachets of Milk Powder Sachet')[0];
 assert.equal(carton.name, 'Sanitot Soap');
 assert.equal(toBase(carton, products[0]), 144, '2 configured cartons must convert to 144 base units');
 assert.equal(toBase(pack, products[1]), 18, '3 configured packs must convert to 18 base units');
 assert.equal(toBase(baseUnit, products[1]), 2, 'Unspecified quantity must use the product base unit');
 assert.equal(toBase(reverse, products[1]), 4, 'Product x quantity syntax must parse');
+assert.equal(toBase(reverseCarton, products[0]), 144, 'Product x quantity plus carton unit must convert');
+assert.equal(toBase(sachets, products[2]), 2, 'Sachets must match a sachet base unit');
 assert.equal(toBase({ qty: 2, unit: 'cartons' }, { ...products[0], cartonSize: 0 }), 0, 'Unknown carton size must block conversion');
 
 function runCheckout(method, customerId, amount, role = 'Manager') {
