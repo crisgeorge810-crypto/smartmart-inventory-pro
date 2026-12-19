@@ -5,10 +5,11 @@ Offline-first supermarket and pharmacy business management app.
 ## Current source features
 - Owner, Manager and Cashier accounts with local password hashing
 - Product catalogue, categories, brands, variants, SKU and barcode
-- POS basket, checkout, receipt printing and sales history
+- POS basket, checkout, receipt printing, sales history, customer credit balances and repayment records
 - Separate receiving, stocktaking and product-registration workflows
 - Camera barcode scanning where supported, manual scan entry and SmartMart internal product codes
 - Suppliers, expenses, reports and CSV exports
+- Supermarket and pharmacy product categories
 - Local browser storage and offline PWA caching
 - SmartMart packaging-unit requirements and scan alias design in `SMARTMART_SCAN_PACKAGING_SPEC.md`
 
@@ -26,3 +27,12 @@ The repository contains GitHub Actions workflows for Android packaging. A green 
 
 ## Security
 Use device lock and sign out when appropriate. Local browser storage is not a substitute for a production cloud security architecture or independent security audit.
+
+
+## Production items still requiring completion
+- Current sign-in and role restrictions are local-device controls. They are not a substitute for server-enforced role policies, device registration, or email OTP.
+- The current database is local-first. Supabase cloud backup, multi-device synchronization, conflict handling, and restore verification are not active in this branch.
+- Password reset/change by email and OTP approval for sensitive actions still require a healthy Supabase project, verified SMTP, and deployed database policies/functions.
+- Pharmacy categories are available, but medicine batch/lot tracking, expiry alerts, prescription controls, and pharmacy-specific reports are not yet implemented.
+- Customer credit balances and repayments are recorded locally; they do not yet synchronize across devices.
+- OCR is English image OCR only. Handwritten text can be inaccurate and must be reviewed. PDF OCR is not included.
