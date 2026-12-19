@@ -67,10 +67,10 @@ function runCheckout(method, customerId, amount) {
     '[name=customerId]': { value: customerId || '' },
     '[name=amountPaid]': { value: String(amount ?? 0) }
   };
-  const checkout = new Function(', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto',
-    'return (' + extractFunction('checkout', 'printReceipt') + ')')(
-      selector => selectors[selector] || null, basket, data, { name: 'Cashier' },
-      String, message => alerts.push(message), () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }
+  const checkout = new Function('basket', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto', 'selectors',
+    'const $ = selector => selectors[selector] || null; return (' + extractFunction('checkout', 'printReceipt') + ')')(
+      basket, data, { name: 'Cashier' }, String, message => alerts.push(message),
+      () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }, selectors
     );
   checkout();
   return { alerts, stock: data.products[0].qty, sales: data.sales, customerBalance: data.customers[0]?.balance };
