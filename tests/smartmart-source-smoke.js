@@ -47,4 +47,44 @@ assert.equal(toBase(pack, products[1]), 18, '3 configured packs must convert to 
 assert.equal(toBase(baseUnit, products[1]), 2, 'Unspecified quantity must use the product base unit');
 assert.equal(toBase(reverse, products[1]), 4, 'Product x quantity syntax must parse');
 assert.equal(toBase({ qty: 2, unit: 'cartons' }, { ...products[0], cartonSize: 0 }), 0, 'Unknown carton size must block conversion');
-console.log('SmartMart source and Smart Scan quantity tests passed.');
+
+function runCheckout(method, customerId, amount) {
+  const alerts = [];
+  const data = {
+    products: [{ id: 'p1', qty: 5, cost: 40, price: 100 }],
+    customers: customerId ? [{ id: 'c1', name: 'Customer A', balance: 25, ledger: [] }] : [],
+    sales: [],
+    receipts: []
+  };
+  const basket = [{ id: 'p1', name: 'Product A', qty: 1, price: 100 }];
+  const selectors = {
+    '[name=discount]': { value: '0' },
+    '[name=payment]': { value: method },
+    '[name=customerId]': { value: customerId || '' },
+    '[name=amountPaid]': { value: String(amount ?? 0) }
+  };
+  const checkout = new Function('
+, 'basket', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto',
+    'return (' + extractFunction('checkout', 'printReceipt') + ')')(
+      selector => selectors[selector] || null, basket, data, { name: 'Cashier' },
+      String, message => alerts.push(message), () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }
+    );
+  checkout();
+  return { alerts, stock: data.products[0].qty, sales: data.sales, customerBalance: data.customers[0]?.balance };
+}
+const creditSale = runCheckout('Credit', 'c1', 0);
+assert.equal(creditSale.stock, 4);
+assert.equal(creditSale.customerBalance, 125);
+assert.equal(creditSale.sales[0].balance, 100);
+const noAccount = runCheckout('Credit', '', 0);
+assert.equal(noAccount.stock, 5, 'Credit without a customer must not deduct stock');
+assert.equal(noAccount.sales.length, 0);
+const splitSale = runCheckout('Split', 'c1', 40);
+assert.equal(splitSale.sales[0].paidNow, 40);
+assert.equal(splitSale.sales[0].balance, 60);
+assert.equal(splitSale.customerBalance, 85);
+const overpayment = runCheckout('Split', 'c1', 120);
+assert.equal(overpayment.stock, 5, 'Overpayment must be blocked before stock deduction');
+assert.equal(overpayment.sales.length, 0);
+
+console.log('SmartMart source, Smart Scan, and customer credit tests passed.');
