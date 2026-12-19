@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "android": "cap sync android"
+    "android": "cap sync android",
+    "test": "node --check app.js && node --check catalogue-voice.js && node --check scanner-entry.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
