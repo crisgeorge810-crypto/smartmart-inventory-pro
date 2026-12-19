@@ -101,10 +101,10 @@ function smartScanCandidates(name){
 }
 function parseSmartScanLines(raw){
  return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean).map(source=>{
-  let qty=1,name=source,unit='base',m=source.match(/^(\d+(?:\.\d+)?)\s+(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?)\s+(?:of\s+)?(.+)$/i);
+  let qty=1,name=source,unit='base',m=source.match(/^(\d+(?:\.\d+)?)\s+(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?|sachets?|tins?|cans?|litres?|liters?)\s+(?:of\s+)?(.+)$/i);
   if(m){qty=Number(m[1]);unit=m[2].toLowerCase();name=m[3].trim()}
   else if((m=source.match(/^(\d+(?:\.\d+)?)\s*[x×]?\s+(.+)$/i))){qty=Number(m[1]);name=m[2].trim()}
-  else if((m=source.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i))){name=m[1].trim();qty=Number(m[2])}
+  else if((m=source.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?|sachets?|tins?|cans?|litres?|liters?)?$/i))){name=m[1].trim();qty=Number(m[2]);if(m[3])unit=m[3].toLowerCase()}
   const candidates=smartScanCandidates(name),exact=candidates.filter(p=>String(p.name||'').toLowerCase()===name.toLowerCase());
   return {source,name,qty:Number.isInteger(qty)&&qty>0?qty:1,unit,candidates,productId:exact.length===1?exact[0].id:''};
  });
