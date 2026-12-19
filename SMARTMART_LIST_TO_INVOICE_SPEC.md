@@ -1,5 +1,7 @@
 # SmartMart Business Suite — Smart Scan: List to Invoice & Receiving
 
+> **Implementation status (19 Dec 2026):** First-stage image/text import is now wired into POS and Receiving on the `smartmart-completion-work` branch. It uses Tesseract.js English OCR for images, with a manual paste/type fallback. This is not yet the full acceptance-tested implementation described below. PDF OCR, persistent draft records, confidence scoring, attachment retention, Android runtime verification, and full offline OCR verification remain outstanding.
+
 ## Goal
 Allow staff to turn a handwritten or printed customer shopping list or supplier delivery note into a reviewable SmartMart transaction. This feature complements the existing barcode scanner; it does not replace normal product search, manual selection, voice entry, or barcode scanning.
 
@@ -7,19 +9,19 @@ Allow staff to turn a handwritten or printed customer shopping list or supplier 
 
 ### A. Customer shopping list → draft sale
 1. Cashier opens POS and chooses **Import shopping list**.
-2. Capture a photo with the device camera or select an image/PDF. Also allow pasted or typed text as an accessible fallback.
-3. OCR extracts candidate lines and quantities. Preserve the original image for review during the session.
+2. Capture a photo with the device camera or select an image. PDF OCR is not included; pasted or typed text is the fallback for PDF content.
+3. English OCR extracts candidate lines and quantities. The selected image is previewed during the current session; the source image is not stored as a persistent draft attachment.
 4. Parse each line into product description, requested quantity, and any written unit/size.
-5. Match against the existing catalogue using normalized names, aliases, SKU, SmartMart code, and barcode aliases.
-6. Show each line with the source text, suggested catalogue match, requested quantity/unit, available stock, and confidence/match status.
+5. Match against the existing catalogue using normalized product names, brand/name text, SKU/SmartMart code, or manufacturer barcode. Exact product-name matches may be preselected for review; other matches require manual selection from the catalogue.
+6. Show each line with the source text, catalogue product selector, requested quantity/unit, and a basic exact-name/needs-confirmation status. Confidence scoring and inline available-stock display are not yet implemented.
 7. Cashier must resolve every unmatched or ambiguous line, confirm unit/packaging conversion, and correct quantities before adding lines to the POS basket.
 8. Use the current POS pricing, discount, payment, receipt, and permission rules.
 9. Deduct stock and create Sales History/Reports records only when the existing checkout succeeds.
 
 ### B. Supplier list → draft receiving
 1. Staff opens Receiving and chooses **Import delivery list**.
-2. Capture/select supplier invoice or delivery-note image/PDF, or paste/type its text.
-3. OCR and parse item descriptions, quantities, units, and optional unit costs.
+2. Capture/select a supplier invoice or delivery-note image, or paste/type its text. PDF OCR is not included.
+3. OCR and parse item descriptions, quantities, and supported units. OCR does not extract unit costs; existing receiving cost fields remain editable after adding the draft lines.
 4. Match each line to the existing catalogue. Do not automatically create products or assume carton sizes.
 5. Review delivered quantities against the supplier document; staff can edit, remove, or add lines and select supplier.
 6. Convert configured packaging units to base stock units using the product's saved conversion. If conversion is missing or unclear, require the user to configure/confirm it.
@@ -28,9 +30,9 @@ Allow staff to turn a handwritten or printed customer shopping list or supplier 
 
 ## OCR and capture requirements
 - Provide camera capture and gallery/file selection on Android and supported browsers.
-- Support common image formats and PDF input where supported by the selected OCR implementation.
+- Current implementation supports image files only; PDF text must be pasted/typed.
 - OCR must be usable without a paid API or account key. Prefer an open-source, locally executed OCR engine and package/cache its language data where practical.
-- If OCR assets are not yet available offline, clearly explain that image recognition requires an initial download; never silently upload customer or supplier documents to a third-party service.
+- The English language model is downloaded on first OCR use and cached by Tesseract.js. The image is processed locally; the image itself is not uploaded by this feature.
 - Keep a text-entry/paste fallback for poor lighting, handwriting, unsupported formats, or OCR failure.
 - Do not claim handwriting accuracy. Show extracted text and require human review.
 - Never treat OCR output as trusted commands or transaction approval.
@@ -47,6 +49,7 @@ Allow staff to turn a handwritten or printed customer shopping list or supplier 
 - Preserve offline-first operation for catalogue matching and manual text entry. OCR engine and language data should be locally cached for offline use after first setup.
 
 ## Data model and lifecycle
+- Current implementation keeps the reviewed POS basket and receiving list in memory only; it does not yet persist draft IDs, draft status, or source-file metadata. Closing the dialog discards the unsubmitted review. Persistent draft lifecycle and attachment handling remain outstanding.
 - Keep customer list drafts separate from supplier receiving drafts.
 - Draft metadata: id, createdAt, createdBy, sourceType, sourceFileName, extractedText, status, and reviewed line items.
 - Each line: sourceText, productId (nullable until matched), suggestedProductId, quantity, transactionUnit, baseUnitQuantity, conversionSnapshot, unitPrice or unitCost when applicable, matchStatus, and review status.
@@ -70,9 +73,9 @@ Allow staff to turn a handwritten or printed customer shopping list or supplier 
 13. Verify role permissions and audit events for completion, cancellation, and product creation.
 14. Verify existing products, stock, sales, receiving, counts, and audit records remain unchanged by the upgrade.
 
-## Delivery sequence
-1. Build the capture/import and editable review UI for both workflows.
-2. Add and test the local OCR engine and text extraction pipeline.
-3. Add conservative catalogue matching and packaging conversion.
-4. Connect the reviewed customer list to the existing POS basket and the reviewed supplier list to the existing receiving draft.
-5. Run acceptance tests on Android and browser, including offline and duplicate-submit checks.
+## Remaining delivery sequence
+1. Add persistent draft IDs, saved/reopen/cancel states, and source-document retention/deletion controls.
+2. Add richer match suggestions, confidence indicators, available-stock display, and line-level remove/add controls.
+3. Add PDF text extraction if a suitable local implementation can be packaged safely.
+4. Verify the OCR engine and language model work offline after first download on the target Android device.
+5. Run the full acceptance suite on Android and browser, including stock invariance, duplicate-submit, and role checks.
