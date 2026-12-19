@@ -98,11 +98,22 @@ function smartScanCandidates(name){
 }
 function parseSmartScanLines(raw){
  return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean).map(source=>{
-  let qty=1,name=source,m=source.match(/^(\d+(?:\.\d+)?)\s*[x×]?\s+(.+)$/i);
-  if(m){qty=Number(m[1]);name=m[2].trim()}else if((m=source.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i))){name=m[1].trim();qty=Number(m[2])}
+  let qty=1,name=source,unit='piece',m=source.match(/^(\d+(?:\.\d+)?)\s+(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?)\s+(?:of\s+)?(.+)$/i);
+  if(m){qty=Number(m[1]);unit=m[2].toLowerCase();name=m[3].trim()}
+  else if((m=source.match(/^(\d+(?:\.\d+)?)\s*[x×]?\s+(.+)$/i))){qty=Number(m[1]);name=m[2].trim()}
+  else if((m=source.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i))){name=m[1].trim();qty=Number(m[2])}
   const candidates=smartScanCandidates(name),exact=candidates.filter(p=>String(p.name||'').toLowerCase()===name.toLowerCase());
-  return {source,name,qty:Number.isInteger(qty)&&qty>0?qty:1,candidates,productId:exact.length===1?exact[0].id:''};
+  return {source,name,qty:Number.isInteger(qty)&&qty>0?qty:1,unit,candidates,productId:exact.length===1?exact[0].id:''};
  });
+}
+function smartScanBaseQuantity(line,product){
+ const u=String(line.unit||'piece').toLowerCase();
+ if(u.startsWith('carton'))return Number(product.cartonSize)>0?line.qty*Number(product.cartonSize):0;
+ if(u.startsWith('pack')||u.startsWith('box'))return Number(product.packSize)>0?line.qty*Number(product.packSize):0;
+ if(u.startsWith('dozen'))return line.qty*12;
+ const base=String(product.baseUnit||'piece').toLowerCase();
+ if(['piece','pieces','unit','units','item','items'].includes(u)||u===base||u===base+'s')return line.qty;
+ return 0;
 }
 function openSmartScan(kind){
  const sale=kind==='sale';if(sale&&!can('Owner','Manager','Cashier'))return alert('You do not have permission to prepare sales.');
@@ -126,8 +137,8 @@ function openSmartScan(kind){
   }catch(e){status.textContent='Could not read this photo. Try a clearer, upright image or paste/type the list. '+(e?.message||'')}
  };
  host.querySelector('#smartScanParse').onclick=()=>{const lines=parseSmartScanLines(host.querySelector('#smartScanText').value);if(!lines.length){status.textContent='No list lines found. Enter one product per line.';return}
-  host.querySelector('#smartScanReview').innerHTML=`<h3>Review every line</h3><div class="tablewrap"><table><thead><tr><th>Original text</th><th>Catalogue product</th><th>Quantity</th><th>Match</th></tr></thead><tbody>${lines.map((x,i)=>`<tr><td>${esc(x.source)}</td><td><select data-smart-product="${i}"><option value="">Choose product…</option>${data.products.map(p=>`<option value="${esc(p.id)}" ${p.id===x.productId?'selected':''}>${esc(p.name)} · ${esc(p.code)}</option>`).join('')}</select></td><td><input data-smart-qty="${i}" type="number" min="1" step="1" value="${x.qty}"></td><td>${x.productId?'Exact name — verify':'Needs confirmation'}</td></tr>`).join('')}</tbody></table></div><button type="button" id="smartScanAdd">${sale?'Add reviewed items to POS basket':'Add reviewed items to receiving draft'}</button>`;
-  host.querySelector('#smartScanAdd').onclick=()=>{const proposed=[];for(let i=0;i<lines.length;i++){const id=host.querySelector('[data-smart-product="'+i+'"]').value,qty=Number(host.querySelector('[data-smart-qty="'+i+'"]').value),p=data.products.find(z=>z.id===id);if(!p||!Number.isInteger(qty)||qty<1){alert('Resolve every product and quantity before continuing.');return}proposed.push({id:p.id,name:p.name,qty,price:Number(p.price||0),cost:Number(p.cost||0)})}
+  host.querySelector('#smartScanReview').innerHTML=`<h3>Review every line</h3><div class="tablewrap"><table><thead><tr><th>Original text</th><th>Catalogue product</th><th>Qty / unit</th><th>Match</th></tr></thead><tbody>${lines.map((x,i)=>`<tr><td>${esc(x.source)}</td><td><select data-smart-product="${i}"><option value="">Choose product…</option>${data.products.map(p=>`<option value="${esc(p.id)}" ${p.id===x.productId?'selected':''}>${esc(p.name)} · ${esc(p.code)}</option>`).join('')}</select></td><td><input data-smart-qty="${i}" type="number" min="1" step="1" value="${x.qty}"> <small>${esc(x.unit)}</small></td><td>${x.productId?'Exact name — verify':'Needs confirmation'}</td></tr>`).join('')}</tbody></table></div><button type="button" id="smartScanAdd">${sale?'Add reviewed items to POS basket':'Add reviewed items to receiving draft'}</button>`;
+  host.querySelector('#smartScanAdd').onclick=()=>{const proposed=[];for(let i=0;i<lines.length;i++){const id=host.querySelector('[data-smart-product="'+i+'"]').value,qty=Number(host.querySelector('[data-smart-qty="'+i+'"]').value),p=data.products.find(z=>z.id===id);if(!p||!Number.isInteger(qty)||qty<1){alert('Resolve every product and quantity before continuing.');return}const baseQty=smartScanBaseQuantity({...lines[i],qty},p);if(!baseQty){alert('Cannot convert '+lines[i].unit+' for '+p.name+'. Configure the product packaging or enter the quantity in '+(p.baseUnit||'pieces')+'.');return}proposed.push({id:p.id,name:p.name,qty:baseQty,price:Number(p.price||0),cost:Number(p.cost||0)})}
    if(sale){for(const x of proposed){const p=data.products.find(z=>z.id===x.id),already=basket.find(z=>z.id===x.id)?.qty||0;if(!(x.price>0)){alert('Set a selling price for '+x.name+' before checkout.');return}if(already+x.qty>p.qty){alert('Insufficient stock for '+x.name+'. Available: '+p.qty+'.');return}}
     for(const x of proposed){const prior=basket.find(z=>z.id===x.id);if(prior)prior.qty+=x.qty;else basket.push({id:x.id,name:x.name,price:x.price,qty:x.qty})}close();$('#basket').innerHTML=basketView();wireBasket();
    }else{for(const x of proposed){const prior=receivingItems.find(z=>z.id===x.id);if(prior)prior.qty+=x.qty;else receivingItems.push({id:x.id,name:x.name,qty:x.qty,cost:x.cost,unit:data.products.find(p=>p.id===x.id)?.baseUnit||'piece'})}close();showReceiving()}
