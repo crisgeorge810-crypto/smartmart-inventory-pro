@@ -12,12 +12,11 @@ Offline-first supermarket and pharmacy business management app.
 - Local browser storage and offline PWA caching
 - SmartMart packaging-unit requirements and scan alias design in `SMARTMART_SCAN_PACKAGING_SPEC.md`
 
-## Planned Smart Scan list-import feature
-The `SMARTMART_LIST_TO_INVOICE_SPEC.md` document defines two additional workflows:
-- Customer shopping list image/text → OCR → reviewed POS draft → normal checkout
-- Supplier delivery note image/text → OCR → reviewed receiving draft → verified receipt
-
-**Important:** the list-import/OCR workflow is specified but is not yet implemented in the app. Do not treat this document as evidence that photo recognition is already available. OCR must use a no-paid-API approach, disclose any initial language-data download, and preserve a manual text-entry fallback.
+## Smart Scan list-import feature
+- Customer shopping list photo or pasted text → on-device English OCR (image only) → editable product/quantity review → POS basket → normal checkout.
+- Supplier delivery-note photo or pasted text → OCR → editable product/quantity review → receiving draft → verified receipt.
+- OCR uses Tesseract.js locally; the English language model is downloaded on first use and cached by the OCR engine. The photo is processed on-device. Handwriting may be misread, so every line must be checked. PDF OCR is not included; paste/type the text from a PDF instead.
+- Importing, matching, editing, and cancelling drafts do not change stock. Stock changes only through normal POS checkout or confirmed receiving.
 
 ## Deployment and data limitations
 This source is an offline-first PWA with a Capacitor Android packaging path. Store data is currently local to the device/browser profile. Multi-device cloud sync, production accounting validation, certified fiscal receipt integration, and a fully tested signed APK must be completed and tested before commercial deployment. Back up store data regularly. Camera access in browser builds requires HTTPS or localhost.
