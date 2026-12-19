@@ -25,6 +25,45 @@ assert.ok(workflow.includes('tesseract-worker.min.js'), 'Android build must pack
 assert.ok(workflow.includes('tesseract-core'), 'Android build must package the OCR core');
 assert.ok(workflow.includes('com.smartmart.businesssuite'), 'Android package identity is missing');
 
+const entriesMarker = app.indexOf('const entries=') + 'const entries='.length;
+const entriesStart = app.indexOf('[', entriesMarker);
+let depth = 0, inString = false, escaped = false, entriesEnd = -1;
+for (let i = entriesStart; i < app.length; i++) {
+  const ch = app[i];
+  if (inString) {
+    if (escaped) escaped = false;
+    else if (ch === '\\') escaped = true;
+    else if (ch === '"') inString = false;
+    continue;
+  }
+  if (ch === '"') inString = true;
+  else if (ch === '[') depth++;
+  else if (ch === ']' && --depth === 0) { entriesEnd = i + 1; break; }
+}
+assert.ok(entriesEnd > entriesStart, 'Could not read the catalogue seed');
+const seedEntries = JSON.parse(app.slice(entriesStart, entriesEnd));
+const uniqueSeed = new Map(seedEntries.map(x => [(x.category + '|' + x.name).toLowerCase(), x]));
+const has = (name, category) => uniqueSeed.has((category + '|' + name).toLowerCase());
+assert.ok(uniqueSeed.size >= 700, 'The full catalogue seed is unexpectedly small');
+for (const [name, category] of [
+  ['Riggs', 'Body Spray'], ['My Dear Body', 'Body Spray'], ['Nivea', 'Body Spray'],
+  ['Enchantur All Day', 'Body Spray'], ['Nivea Roll-on', 'Deodorant'], ['Rollon', 'Deodorant'],
+  ['Sitil Black', 'Shoe Polish'], ['Kids and More', 'Lotion & Skin Care'],
+  ['Pure Skin', 'Lotion & Skin Care'], ["Dr Tearl's Lotion", 'Lotion & Skin Care'],
+  ['Sanitot Soap', 'Bathing & Medicated Soap'], ['Crusader Soap', 'Bathing & Medicated Soap'],
+  ['Fair Child Soap', 'Bathing & Medicated Soap'], ['Minimi Biscuits', 'Biscuits & Snacks'],
+  ['Ovaltine', 'Breakfast & Beverages'], ['Checkers Plain Custard', 'Breakfast & Cereals'],
+  ['Belleful', 'Noodles'], ['Hollandia Evaporated Milk', 'Milk & Dairy'],
+  ['Milk Power Big', 'Milk & Dairy'], ['Milk Power Small', 'Milk & Dairy'],
+  ['Golden Tiger', 'Alcoholic Drinks'], ['Calahari', 'Alcoholic Drinks'],
+  ['King Kestrel Rum', 'Alcoholic Drinks'], ['King Kestrel Whiskey', 'Alcoholic Drinks'],
+  ['King Kestrel Cream', 'Alcoholic Drinks'], ['Gbrfun', 'Alcoholic Drinks']
+]) assert.ok(has(name, category), 'Missing catalogue item/category: ' + name + ' / ' + category);
+assert.equal([...uniqueSeed.values()].filter(x => x.category === 'Deodorant').length, 2, 'Only roll-ons belong in Deodorants');
+for (const wrong of ['Kidz More', 'Purs Skin', "Dr Teal's", 'Sanit ol', 'Crusade Fail Child', 'Sitial Black', 'Calabarry', 'Kingkesterl Rum', 'Kingkesterl Whiskey', 'King Kesitel Cream', 'Rexoana', 'Doobai', 'Temptation', 'Tony Montana', 'Enchantur']) {
+  assert.ok(![...uniqueSeed.values()].some(x => x.name === wrong), 'Incorrect spelling/category remains: ' + wrong);
+}
+
 function extractFunction(name, nextName) {
   const start = app.indexOf('function ' + name + '(');
   const end = app.indexOf('\nfunction ' + nextName + '(', start);
