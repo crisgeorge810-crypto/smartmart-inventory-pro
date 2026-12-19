@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - security-hardening
+      - smartmart-completion-work
 
 permissions:
   contents: read
@@ -29,6 +29,9 @@ jobs:
 
       - name: Install app dependencies
         run: npm install
+
+      - name: Run source syntax checks
+        run: npm test
 
       - name: Bundle native barcode scanner bridge
         run: npx esbuild scanner-entry.js --bundle --format=iife --outfile=assets/scanner-plugin.js
