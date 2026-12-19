@@ -63,7 +63,7 @@ function runCheckout(method, customerId, amount) {
     '[name=customerId]': { value: customerId || '' },
     '[name=amountPaid]': { value: String(amount ?? 0) }
   };
-  const checkout = new Function(', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto',
+  const checkout = new Function('sel', 'basket', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto',
     'return (' + extractFunction('checkout', 'printReceipt') + ')')(
       selector => selectors[selector] || null, basket, data, { name: 'Cashier' },
       String, message => alerts.push(message), () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }
