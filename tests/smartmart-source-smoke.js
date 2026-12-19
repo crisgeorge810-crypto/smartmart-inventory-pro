@@ -4,6 +4,7 @@ const app = fs.readFileSync('app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/business-suite-android.yml', 'utf8');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+
 for (const marker of [
   'function openSmartScan(kind)',
   'function parseSmartScanLines(raw)',
@@ -17,6 +18,7 @@ for (const marker of [
   'function customers()',
   'Pharmacy & Medicines'
 ]) assert.ok(app.includes(marker), 'Missing expected app feature: ' + marker);
+
 assert.ok(html.includes('assets/tesseract.min.js'), 'OCR engine is not loaded by the app shell');
 assert.ok(pkg.dependencies['tesseract.js'] === '6.0.1', 'OCR dependency must remain pinned');
 assert.ok(workflow.includes('tesseract-worker.min.js'), 'Android build must package the OCR worker');
@@ -25,10 +27,11 @@ assert.ok(workflow.includes('com.smartmart.businesssuite'), 'Android package ide
 
 function extractFunction(name, nextName) {
   const start = app.indexOf('function ' + name + '(');
-  const end = app.indexOf('\\nfunction ' + nextName + '(', start);
+  const end = app.indexOf('\nfunction ' + nextName + '(', start);
   assert.ok(start >= 0 && end > start, 'Could not extract ' + name);
   return app.slice(start, end).trim();
 }
+
 const products = [
   { id: 'soap', name: 'Sanitot Soap', code: 'SM-SOAP', barcode: '', brand: '', cartonSize: 72, packSize: 12, baseUnit: 'bar', qty: 200, price: 50 },
   { id: 'milk', name: 'Peak Milk Tin 400g', code: 'SM-MILK', barcode: '', brand: '', cartonSize: 24, packSize: 6, baseUnit: 'tin', qty: 100, price: 1000 }
@@ -37,6 +40,7 @@ const data = { products };
 const findCandidates = new Function('data', 'return (' + extractFunction('smartScanCandidates', 'parseSmartScanLines') + ')')(data);
 const parseLines = new Function('smartScanCandidates', 'return (' + extractFunction('parseSmartScanLines', 'smartScanBaseQuantity') + ')')(findCandidates);
 const toBase = new Function('return (' + extractFunction('smartScanBaseQuantity', 'openSmartScan') + ')')();
+
 const carton = parseLines('2 cartons of Sanitot Soap')[0];
 const pack = parseLines('3 packs of Peak Milk Tin 400g')[0];
 const baseUnit = parseLines('2 Peak Milk Tin 400g')[0];
@@ -71,30 +75,7 @@ function runCheckout(method, customerId, amount) {
   checkout();
   return { alerts, stock: data.products[0].qty, sales: data.sales, customerBalance: data.customers[0]?.balance };
 }
-const creditSale = runCheckout('Credit', 'c1', 0);
-assert.equal(creditSale.stock, 4);
-assert.equal(creditSale.customerBalance, 125);
-assert.equal(creditSale.sales[0].balance, 100);
-const noAccount = runCheckout('Credit', '', 0);
-assert.equal(noAccount.stock, 5, 'Credit without a customer must not deduct stock');
-assert.equal(noAccount.sales.length, 0);
-const splitSale = runCheckout('Split', 'c1', 40);
-assert.equal(splitSale.sales[0].paidNow, 40);
-assert.equal(splitSale.sales[0].balance, 60);
-assert.equal(splitSale.customerBalance, 85);
-const overpayment = runCheckout('Split', 'c1', 120);
-assert.equal(overpayment.stock, 5, 'Overpayment must be blocked before stock deduction');
-assert.equal(overpayment.sales.length, 0);
 
-console.log('SmartMart source, Smart Scan, and customer credit tests passed.');
-, 'basket', 'data', 'user', 'money', 'alert', 'save', 'log', 'printReceipt', 'render', 'crypto',
-    'return (' + extractFunction('checkout', 'printReceipt') + ')')(
-      selector => selectors[selector] || null, basket, data, { name: 'Cashier' },
-      String, message => alerts.push(message), () => {}, () => {}, () => {}, () => {}, { randomUUID: () => 'test-id' }
-    );
-  checkout();
-  return { alerts, stock: data.products[0].qty, sales: data.sales, customerBalance: data.customers[0]?.balance };
-}
 const creditSale = runCheckout('Credit', 'c1', 0);
 assert.equal(creditSale.stock, 4);
 assert.equal(creditSale.customerBalance, 125);
