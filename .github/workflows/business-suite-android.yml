@@ -43,6 +43,10 @@ jobs:
           mkdir -p www/assets
           cp index.html app.js styles.css catalogue-voice.js manifest.webmanifest sw.js www/
           cp assets/smartmart-logo.svg assets/qrcode.js assets/scanner-plugin.js www/assets/
+          cp node_modules/tesseract.js/dist/tesseract.min.js www/assets/
+          cp node_modules/tesseract.js/dist/worker.min.js www/assets/tesseract-worker.min.js
+          mkdir -p www/assets/tesseract-core
+          cp node_modules/tesseract.js-core/*.js node_modules/tesseract.js-core/*.wasm www/assets/tesseract-core/
 
       - name: Configure separate Business Suite identity and fresh local database
         run: |
