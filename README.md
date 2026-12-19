@@ -1,32 +1,29 @@
-# SmartMart Inventory Pro
+# SmartMart Business Suite
 
-Offline-first supermarket management PWA source package.
+Offline-first supermarket and pharmacy business management app.
 
-## Included in this release
-- First-run Owner account with PBKDF2 password hash; Manager and Cashier accounts
+## Current source features
+- Owner, Manager and Cashier accounts with local password hashing
 - Product catalogue, categories, brands, variants, SKU and barcode
-- Separate POS, receiving, stocktaking and product-registration scanner screens
-- Camera barcode scanning where the browser supports `BarcodeDetector`; manual barcode/SKU entry fallback
-- POS basket, quantity aggregation, discounts, payment methods, checkout, receipt printing
-- Receiving with supplier and unit cost; stock increases only after confirmation
-- Stock count with variance review and approval before applying adjustments
-- Supplier records, expenses, sales history and summary reports
-- CSV exports for products, sales, stock and expenses
+- POS basket, checkout, receipt printing and sales history
+- Separate receiving, stocktaking and product-registration workflows
+- Camera barcode scanning where supported, manual scan entry and SmartMart internal product codes
+- Suppliers, expenses, reports and CSV exports
 - Local browser storage and offline PWA caching
+- SmartMart packaging-unit requirements and scan alias design in `SMARTMART_SCAN_PACKAGING_SPEC.md`
 
-## Important deployment notes
-This app stores data on the device/browser. It does not yet provide multi-device cloud sync, a verified production-grade accounting system, a certified fiscal receipt integration, or tested Play Store APK. Back up data regularly using Settings > Export backup. Camera access requires HTTPS (or localhost). Camera barcode support depends on the Android browser/device; a USB/Bluetooth keyboard-wedge scanner can type into the barcode field.
+## Planned Smart Scan list-import feature
+The `SMARTMART_LIST_TO_INVOICE_SPEC.md` document defines two additional workflows:
+- Customer shopping list image/text → OCR → reviewed POS draft → normal checkout
+- Supplier delivery note image/text → OCR → reviewed receiving draft → verified receipt
 
-## Run as website
-Publish the folder to GitHub Pages (Settings > Pages > Deploy from branch, `main`, `/root`). Use HTTPS.
+**Important:** the list-import/OCR workflow is specified but is not yet implemented in the app. Do not treat this document as evidence that photo recognition is already available. OCR must use a no-paid-API approach, disclose any initial language-data download, and preserve a manual text-entry fallback.
 
-## Android wrapper
-On a computer with Node.js and Android Studio:
-1. `npm install`
-2. `npx cap add android`
-3. `npx cap sync android`
-4. `npx cap open android`
-Build a signed APK in Android Studio. A phone-only GitHub Actions workflow can be added after the source is uploaded; APK signing and device testing are still required.
+## Deployment and data limitations
+This source is an offline-first PWA with a Capacitor Android packaging path. Store data is currently local to the device/browser profile. Multi-device cloud sync, production accounting validation, certified fiscal receipt integration, and a fully tested signed APK must be completed and tested before commercial deployment. Back up store data regularly. Camera access in browser builds requires HTTPS or localhost.
 
-## Data and security
-Passwords are salted and PBKDF2-hashed using Web Crypto. Store records remain local to this browser profile. Anyone with device access may access the store while signed in; use device lock and sign out. This is a practical small-store starter release, not a substitute for a security audit or tested commercial POS deployment.
+## Android build
+The repository contains GitHub Actions workflows for Android packaging. A green workflow means the build job completed; it does not by itself prove successful installation or correct operation on every device. Test the resulting APK on the target Android devices before distribution.
+
+## Security
+Use device lock and sign out when appropriate. Local browser storage is not a substitute for a production cloud security architecture or independent security audit.
