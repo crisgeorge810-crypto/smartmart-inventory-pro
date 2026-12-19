@@ -98,7 +98,7 @@ function smartScanCandidates(name){
 }
 function parseSmartScanLines(raw){
  return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean).map(source=>{
-  let qty=1,name=source,unit='piece',m=source.match(/^(\d+(?:\.\d+)?)\s+(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?)\s+(?:of\s+)?(.+)$/i);
+  let qty=1,name=source,unit='base',m=source.match(/^(\d+(?:\.\d+)?)\s+(cartons?|packs?|boxes?|dozens?|bars?|tablets?|bottles?|pieces?|units?)\s+(?:of\s+)?(.+)$/i);
   if(m){qty=Number(m[1]);unit=m[2].toLowerCase();name=m[3].trim()}
   else if((m=source.match(/^(\d+(?:\.\d+)?)\s*[x×]?\s+(.+)$/i))){qty=Number(m[1]);name=m[2].trim()}
   else if((m=source.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i))){name=m[1].trim();qty=Number(m[2])}
@@ -107,7 +107,8 @@ function parseSmartScanLines(raw){
  });
 }
 function smartScanBaseQuantity(line,product){
- const u=String(line.unit||'piece').toLowerCase();
+ const u=String(line.unit||'base').toLowerCase();
+ if(!u||u==='base')return line.qty;
  if(u.startsWith('carton'))return Number(product.cartonSize)>0?line.qty*Number(product.cartonSize):0;
  if(u.startsWith('pack')||u.startsWith('box'))return Number(product.packSize)>0?line.qty*Number(product.packSize):0;
  if(u.startsWith('dozen'))return line.qty*12;
