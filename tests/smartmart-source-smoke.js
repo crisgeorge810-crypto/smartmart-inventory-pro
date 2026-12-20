@@ -53,12 +53,13 @@ for (const [name, category] of [
   ['Sanitot Soap', 'Bathing & Medicated Soap'], ['Crusader Soap', 'Bathing & Medicated Soap'],
   ['Fair Child Soap', 'Bathing & Medicated Soap'], ['Minimi Biscuits', 'Biscuits & Snacks'],
   ['Ovaltine', 'Breakfast & Beverages'], ['Checkers Plain Custard', 'Breakfast & Cereals'],
-  ['Belleful', 'Noodles'], ['Hollandia Evaporated Milk', 'Milk & Dairy'],
+  ['Belleful', 'Noodles'],
   ['Milk Power Big', 'Milk & Dairy'], ['Milk Power Small', 'Milk & Dairy'],
   ['Golden Tiger', 'Alcoholic Drinks'], ['Calahari', 'Alcoholic Drinks'],
   ['King Kestrel Rum', 'Alcoholic Drinks'], ['King Kestrel Whiskey', 'Alcoholic Drinks'],
   ['King Kestrel Cream', 'Alcoholic Drinks'], ['Gbrfun', 'Alcoholic Drinks']
 ]) assert.ok(has(name, category), 'Missing catalogue item/category: ' + name + ' / ' + category);
+assert.ok([...uniqueSeed.values()].some(x => x.category === 'Milk & Dairy' && x.name.startsWith('Hollandia Evaporated Milk')), 'Hollandia Evaporated Milk size variants are missing');
 assert.equal([...uniqueSeed.values()].filter(x => x.category === 'Deodorant').length, 2, 'Only roll-ons belong in Deodorants');
 for (const wrong of ['Kidz More', 'Purs Skin', "Dr Teal's", 'Sanit ol', 'Crusade Fail Child', 'Sitial Black', 'Calabarry', 'Kingkesterl Rum', 'Kingkesterl Whiskey', 'King Kesitel Cream', 'Rexoana', 'Doobai', 'Temptation', 'Tony Montana', 'Enchantur']) {
   assert.ok(![...uniqueSeed.values()].some(x => x.name === wrong), 'Incorrect spelling/category remains: ' + wrong);
