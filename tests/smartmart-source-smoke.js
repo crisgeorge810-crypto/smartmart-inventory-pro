@@ -4,6 +4,10 @@ const app = fs.readFileSync('app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/business-suite-android.yml', 'utf8');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const scanner = fs.readFileSync('scanner-entry.js', 'utf8');
+assert.ok(scanner.includes('BarcodeScanner.requestPermissions()'), 'Native scanner must request camera permission before scanning');
+assert.ok(scanner.includes("permission?.camera !== 'granted'"), 'Native scanner must stop when camera permission is denied');
+assert.ok(scanner.includes('installGoogleBarcodeScannerModule()'), 'Native scanner must install the ML Kit scanner module when needed');
 
 for (const marker of [
   'function openSmartScan(kind)',
