@@ -124,6 +124,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Verify stable Android signing certificate
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          EXPECTED='07:D1:7B:B2:F4:2E:F6:A0:61:A1:F6:23:2F:F0:71:10:E3:D0:DC:E3:20:EC:7C:C1:67:3A:CF:72:6D:AD:B4:82'
+          ACTUAL="$(keytool -printcert -jarfile "$APK" | awk -F': ' '/SHA256:/{print $2; exit}' | xargs)"
+          echo "APK signer SHA-256: $ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "APK signing certificate changed; refusing to publish an incompatible update." >&2
+            exit 1
+          fi
+
       - name: Upload SmartMart Business Suite APK
         uses: actions/upload-artifact@v4
         with:
