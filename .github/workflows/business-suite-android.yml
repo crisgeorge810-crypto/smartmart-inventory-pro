@@ -90,6 +90,86 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Add native SmartMart Downloads backup bridge
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/java/com/smartmart/businesssuite
+          cat > android/app/src/main/java/com/smartmart/businesssuite/SmartMartFilesPlugin.java <<'JAVA'
+          package com.smartmart.businesssuite;
+
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+
+          @CapacitorPlugin(name = "SmartMartFiles")
+          public class SmartMartFilesPlugin extends Plugin {
+            @PluginMethod
+            public void saveBackup(PluginCall call) {
+              String json = call.getString("json");
+              String filename = call.getString("filename");
+              if (json == null || filename == null || !filename.endsWith(".json")) {
+                call.reject("Backup content or filename is missing.");
+                return;
+              }
+              Uri uri = null;
+              try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  ContentValues values = new ContentValues();
+                  values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                  values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                  values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SmartMart");
+                  values.put(MediaStore.Downloads.IS_PENDING, 1);
+                  uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                  if (uri == null) throw new IllegalStateException("Android could not create the backup file.");
+                  try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open the backup file.");
+                    output.write(json.getBytes(StandardCharsets.UTF_8));
+                    output.flush();
+                  }
+                  ContentValues complete = new ContentValues();
+                  complete.put(MediaStore.Downloads.IS_PENDING, 0);
+                  getContext().getContentResolver().update(uri, complete, null, null);
+                } else {
+                  java.io.File folder = new java.io.File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "SmartMart");
+                  if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Could not create backup folder.");
+                  java.io.File file = new java.io.File(folder, filename);
+                  try (java.io.FileOutputStream output = new java.io.FileOutputStream(file)) {
+                    output.write(json.getBytes(StandardCharsets.UTF_8));
+                  }
+                  uri = Uri.fromFile(file);
+                }
+                JSObject result = new JSObject();
+                result.put("uri", uri.toString());
+                result.put("filename", filename);
+                call.resolve(result);
+              } catch (Exception error) {
+                if (uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  try { getContext().getContentResolver().delete(uri, null, null); } catch (Exception ignored) {}
+                }
+                call.reject("Backup save failed: " + error.getMessage(), error);
+              }
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/java/com/smartmart/businesssuite/MainActivity.java')
+          s=p.read_text()
+          if 'SmartMartFilesPlugin.class' not in s:
+              s=s.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport com.smartmart.businesssuite.SmartMartFilesPlugin;')
+              s=s.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(SmartMartFilesPlugin.class);\n        super.onCreate(savedInstanceState);\n    }')
+          p.write_text(s)
+          PY
+
       - name: Apply SmartMart launcher icon
         run: |
           npm install --no-save sharp
