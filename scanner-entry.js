@@ -1,4 +1,6 @@
 import { BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
+import { registerPlugin } from '@capacitor/core';
+const SmartMartFiles = registerPlugin('SmartMartFiles');
 
 window.SmartMartNativeScanner = {
   async scan() {
@@ -10,3 +12,5 @@ window.SmartMartNativeScanner = {
     return result?.barcodes?.[0]?.rawValue || '';
   }
 };
+
+window.SmartMartNativeFiles = { async saveBackup(json, filename) { return await SmartMartFiles.saveBackup({ json, filename }); } };
